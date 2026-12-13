@@ -46,8 +46,11 @@ jobs:
         if: steps.datos.outputs.listo == 'true'
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq lftp git-restore-mtime
-          git restore-mtime
+          sudo apt-get install -y -qq lftp
+          # Fecha de cada archivo = su último commit (git restore-mtime dejó de funcionar con git nuevo).
+          git -c core.quotepath=off log --pretty=format:%ct --name-only \
+            | awk '/^[0-9]+$/{t=$0;next} NF && !s[$0]++ {print t"\t"$0}' \
+            | while IFS=$'\t' read -r t f; do [ -f "$f" ] && touch -d "@$t" "$f"; done || true
 
       # lftp maneja bien FTPS (conexión cifrada) con el servidor de Plesk.
       - name: Subir archivos por FTP
